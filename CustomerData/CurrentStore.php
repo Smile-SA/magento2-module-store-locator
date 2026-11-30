@@ -7,11 +7,11 @@ namespace Smile\StoreLocator\CustomerData;
 use Magento\Customer\CustomerData\SectionSourceInterface;
 use Magento\Customer\Model\Session;
 use Magento\Framework\App\Http\Context;
-use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Smile\Map\Model\AddressFormatter;
 use Smile\Retailer\Api\Data\RetailerInterface;
 use Smile\Retailer\Api\RetailerRepositoryInterface;
+use Smile\Retailer\Model\Retailer;
 use Smile\Seller\Api\Data\SellerInterface;
 use Smile\StoreLocator\Model\Url;
 
@@ -42,7 +42,7 @@ class CurrentStore implements SectionSourceInterface
     public function getSectionData()
     {
         $data = [];
-        /** @var DataObject|RetailerInterface|null $retailer */
+        /** @var Retailer|null $retailer */
         $retailer = $this->getRetailer();
 
         if ($retailer) {
