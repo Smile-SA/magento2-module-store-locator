@@ -6,11 +6,11 @@ namespace Smile\StoreLocator\Controller;
 
 use Magento\Framework\App\Action\Forward;
 use Magento\Framework\App\ActionFactory;
+use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\RouterInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Event\ManagerInterface;
-use Magento\Framework\HTTP\PhpEnvironment\Request;
 use Magento\Framework\Url as CoreUrl;
 use Smile\StoreLocator\Model\Url;
 
@@ -31,7 +31,7 @@ class Router implements RouterInterface
      */
     public function match(RequestInterface $request)
     {
-        /** @var Request&RequestInterface $request */
+        /** @var Http $request */
         $action = null;
         $requestPath = trim($request->getPathInfo(), '/');
         $condition = new DataObject(['identifier' => $requestPath]);
