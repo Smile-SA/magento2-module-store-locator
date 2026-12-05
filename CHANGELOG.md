@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.3.1] - 2026-12-05
+[2.3.1]: https://github.com/Smile-SA/magento2-module-store-locator/compare/2.3.0...2.3.1
+
+- Answer with a 404 page, instead of looping until "Front controller reached 100 router match iterations", when the store is inactive
+- `Smile\StoreLocator\Controller\Router::match()` now declares the `?ActionInterface` return type: a class that extends this router and overrides `match()` must declare it too
+
 ## [2.3.0] - 2026-11-30
 [2.3.0]: https://github.com/Smile-SA/magento2-module-store-locator/compare/2.2.4...2.3.0
 

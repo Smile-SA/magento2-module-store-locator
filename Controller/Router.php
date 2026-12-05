@@ -6,6 +6,7 @@ namespace Smile\StoreLocator\Controller;
 
 use Magento\Framework\App\Action\Forward;
 use Magento\Framework\App\ActionFactory;
+use Magento\Framework\App\ActionInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\RouterInterface;
@@ -27,11 +28,16 @@ class Router implements RouterInterface
     }
 
     /**
-     * @inheritdoc
+     * Match the store locator home and the retailer URLs.
      */
-    public function match(RequestInterface $request)
+    public function match(RequestInterface $request): ?ActionInterface
     {
         /** @var Http $request */
+        if ($request->getModuleName() === 'storelocator') {
+            // Already routed here: the controller forwarded to "noroute", let the default router serve the 404.
+            return null;
+        }
+
         $action = null;
         $requestPath = trim($request->getPathInfo(), '/');
         $condition = new DataObject(['identifier' => $requestPath]);
