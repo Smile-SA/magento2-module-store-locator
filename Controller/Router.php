@@ -29,8 +29,12 @@ class Router implements RouterInterface
 
     /**
      * Match the store locator home and the retailer URLs.
+     *
+     * No native return type: it would break the classes that extend this router and override match().
+     *
+     * @return ActionInterface|null
      */
-    public function match(RequestInterface $request): ?ActionInterface
+    public function match(RequestInterface $request) // phpcs:ignore SlevomatCodingStandard.TypeHints.ReturnTypeHint
     {
         /** @var Http $request */
         if ($request->getModuleName() === 'storelocator') {
