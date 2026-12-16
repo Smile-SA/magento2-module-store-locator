@@ -6,6 +6,7 @@ namespace Smile\StoreLocator\Block;
 
 use DateTime;
 use Magento\Framework\App\CacheInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\LocalizedException;
@@ -26,6 +27,7 @@ use Smile\Retailer\Model\ResourceModel\Retailer\Collection;
 use Smile\Retailer\Model\ResourceModel\Retailer\CollectionFactory as RetailerCollectionFactory;
 use Smile\StoreLocator\Helper\Data;
 use Smile\StoreLocator\Helper\Schedule;
+use Smile\StoreLocator\Model\Retailer\MarkerDataBuilder;
 use Smile\StoreLocator\Model\Retailer\ScheduleManagement;
 
 /**
@@ -41,23 +43,31 @@ class Search extends Template implements IdentityInterface
     private MapInterface $map;
     private CacheInterface $cacheInterface;
     private array $attributesToSelect;
+    private MarkerDataBuilder $markerDataBuilder;
 
     /**
+     * The address formatter, the schedule helper and the schedule management are not used anymore (see
+     * MarkerDataBuilder): they keep their place for the classes that extend this block.
+     *
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     * @phpstan-ignore constructor.unusedParameter, constructor.unusedParameter, constructor.unusedParameter
      */
     public function __construct(
         Context $context,
         MapProviderInterface $mapProvider,
         private RetailerCollectionFactory $retailerCollectionFactory,
         private Data $storeLocatorHelper,
-        private AddressFormatter $addressFormatter,
-        private Schedule $scheduleHelper,
-        private ScheduleManagement $scheduleManagement,
+        AddressFormatter $addressFormatter,
+        Schedule $scheduleHelper,
+        ScheduleManagement $scheduleManagement,
         private SerializerInterface $serializer,
         array $additionalAttributesToSelect = [],
-        array $data = []
+        array $data = [],
+        ?MarkerDataBuilder $markerDataBuilder = null
     ) {
         parent::__construct($context, $data);
+        $this->markerDataBuilder = $markerDataBuilder ?? ObjectManager::getInstance()->get(MarkerDataBuilder::class);
         $this->map = $mapProvider->getMap();
         $this->cacheInterface = $context->getCache();
         $this->attributesToSelect = array_values(
@@ -128,42 +138,16 @@ class Search extends Template implements IdentityInterface
             foreach ($collection as $retailer) {
                 /** @var RetailerExtensionInterface $retailerExtensionAttr */
                 $retailerExtensionAttr = $retailer->getExtensionAttributes();
-                $address = $retailerExtensionAttr->getAddress();
-                Profiler::start('SmileStoreLocator:STORES_DATA');
-                $image = $retailer->getMediaPath() ? $imageUrlRetailer . $retailer->getMediaPath() : false;
-                $markerData = [
-                    'id' => $retailer->getId(),
-                    'latitude' => $address->getCoordinates()->getLatitude(),
-                    'longitude' => $address->getCoordinates()->getLongitude(),
-                    'name' => $retailer->getName(),
-                    'address' => $this->addressFormatter->formatAddress($address, AddressFormatter::FORMAT_ONELINE),
-                    'url' => $this->storeLocatorHelper->getRetailerUrl($retailer),
-                    'directionUrl' => $this->map->getDirectionUrl($address->getCoordinates()),
-                    'setStoreData' => $this->getSetStorePostData($retailer),
-                    'image' => $image,
-                    'postCode' => $address->getPostcode(),
-                    'city' => $address->getCity(),
-                    'street' => $address->getStreet(),
-                ];
-                Profiler::stop('SmileStoreLocator:STORES_DATA');
+                $markerData = $this->markerDataBuilder->build($retailer);
+                $markerData['image'] = $retailer->getMediaPath()
+                    ? $imageUrlRetailer . $retailer->getMediaPath()
+                    : false;
+                $markerData['street'] = $retailerExtensionAttr->getAddress()->getStreet();
                 foreach ($attributes as $contactAttribute) {
                     $markerData[$contactAttribute] = $retailer->getData($contactAttribute)
                         ? $retailer->getData($contactAttribute)
                         : '';
                 }
-                Profiler::start('SmileStoreLocator:STORES_SCHEDULE');
-
-                // phpcs:ignore Magento2.Performance.ForeachArrayMerge.ForeachArrayMerge
-                $markerData['schedule'] = array_merge(
-                    $this->scheduleHelper->getConfig(),
-                    [
-                        'calendar' => $this->scheduleManagement->getCalendar($retailer),
-                        'openingHours' => $this->scheduleManagement->getWeekOpeningHours($retailer),
-                        'specialOpeningHours' => $retailerExtensionAttr->getSpecialOpeningHours(),
-                    ]
-                );
-
-                Profiler::stop('SmileStoreLocator:STORES_SCHEDULE');
                 $marketDataObject = new DataObject($markerData);
                 $this->_eventManager->dispatch('smile_store_locator_marker_data', ['data_object' => $marketDataObject]);
                 $markers[] = $marketDataObject->getData();
@@ -229,17 +213,6 @@ class Search extends Template implements IdentityInterface
         $retailerCollection->addOrder('name', 'asc');
 
         return $retailerCollection;
-    }
-
-    /**
-     * Get the JSON post data used to build the set store link.
-     */
-    private function getSetStorePostData(RetailerInterface $retailer): array
-    {
-        $setUrl   = $this->_urlBuilder->getUrl('storelocator/store/set', ['_secure' => true]);
-        $postData = ['id' => $retailer->getId()];
-
-        return ['action' => $setUrl, 'data' => $postData];
     }
 
     /**
