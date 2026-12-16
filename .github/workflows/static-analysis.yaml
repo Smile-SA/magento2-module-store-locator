@@ -123,3 +123,15 @@ jobs:
         uses: 'graycoreio/github-actions-magento2/setup-di-compile@v8.12.0'
         with:
           path: '${{ steps.setup-magento.outputs.path }}'
+
+      - name: 'Configure the unit tests'
+        working-directory: '${{ steps.setup-magento.outputs.path }}'
+        run: |
+          printf '<testsuite name="Extension_Unit_Tests"><directory>../../../vendor/%s/Test/Unit</directory></testsuite>\n' "${{ steps.package.outputs.name }}" > /tmp/testsuite.xml
+          sed -i '/<testsuites>/r /tmp/testsuite.xml' dev/tests/unit/phpunit.xml.dist
+          # Allure is not installed, see https://github.com/magento/magento2/issues/36702
+          sed -i '/<extensions>/,/<\/extensions>/d' dev/tests/unit/phpunit.xml.dist
+
+      - name: 'Run the unit tests'
+        working-directory: '${{ steps.setup-magento.outputs.path }}'
+        run: 'vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist --testsuite Extension_Unit_Tests'
