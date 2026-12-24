@@ -61,6 +61,7 @@ class MarkerDataBuilder
             ],
             'postCode' => $address->getPostcode(),
             'city' => $address->getCity(),
+            'street' => $address->getStreet(),
         ];
         Profiler::stop('SmileStoreLocator:STORES_DATA');
 

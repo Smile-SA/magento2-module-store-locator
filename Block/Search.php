@@ -21,7 +21,6 @@ use Magento\Theme\Block\Html\Breadcrumbs;
 use Smile\Map\Api\MapInterface;
 use Smile\Map\Api\MapProviderInterface;
 use Smile\Map\Model\AddressFormatter;
-use Smile\Retailer\Api\Data\RetailerExtensionInterface;
 use Smile\Retailer\Api\Data\RetailerInterface;
 use Smile\Retailer\Model\ResourceModel\Retailer\Collection;
 use Smile\Retailer\Model\ResourceModel\Retailer\CollectionFactory as RetailerCollectionFactory;
@@ -136,13 +135,10 @@ class Search extends Template implements IdentityInterface
             $markers = [];
             /** @var RetailerInterface $retailer */
             foreach ($collection as $retailer) {
-                /** @var RetailerExtensionInterface $retailerExtensionAttr */
-                $retailerExtensionAttr = $retailer->getExtensionAttributes();
                 $markerData = $this->markerDataBuilder->build($retailer);
                 $markerData['image'] = $retailer->getMediaPath()
                     ? $imageUrlRetailer . $retailer->getMediaPath()
                     : false;
-                $markerData['street'] = $retailerExtensionAttr->getAddress()->getStreet();
                 foreach ($attributes as $contactAttribute) {
                     $markerData[$contactAttribute] = $retailer->getData($contactAttribute)
                         ? $retailer->getData($contactAttribute)
